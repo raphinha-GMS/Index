@@ -1,0 +1,273 @@
+body {
+  margin: 0;
+}
+
+/* Container do menu */
+.menu {
+  background-color: #6495ED;
+  padding: 0;
+}
+
+/* Lista do menu */
+.menu ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+}
+
+/* Itens */
+.menu li {
+  margin: 0;
+}
+
+/* Links */
+.menu a {
+  display: block;
+  padding: 11px 25px;
+  color: #fff;
+  text-decoration: none;
+  font-family: Arial, sans-serif;
+}
+
+/* Efeito hover */
+.menu a:hover {
+  background-color: #555;
+}
+
+.mensagens {
+  height: 300px;
+  border: 1px solid #ccc;
+  padding: 10px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mensagem {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.mensagem.bot {
+  justify-content: flex-start;
+}
+
+.mensagem.usuario {
+  justify-content: flex-end;
+}
+
+.bolha {
+  max-width: 60%;
+  padding: 10px;
+  border-radius: 12px;
+  word-wrap: break-word;
+}
+
+.mensagem.bot .bolha {
+  background: #e0e0e0;
+  border-top-left-radius: 0;
+}
+
+.mensagem.usuario .bolha {
+  background: #4CAF50;
+  color: white;
+  border-top-right-radius: 0;
+}
+
+.foto {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background-color: #888;
+}
+
+
+
+
+<body>
+  <header>
+    <nav class="menu">
+      <ul>
+        <li><a href="#" class="menu-link">inicio</a></li>
+        <li><a href="#" class="menu-link">sobre</a></li>
+        <li><a href="#" class="menu-link" id="link-add">adicionar amigo</a></li>
+        <li><a href="#" class="menu-link">contato</a></li>
+      </ul>
+    </nav>
+  </header>
+
+ 
+  <section id="adicionar-amigo" class="tela" style="display: none;">
+    <h2>Adicionar amigo</h2>
+    <input type="text" id="nomeAmigo" placeholder="Nome do amigo">
+    <button id="btnAdd">Adicionar</button>
+
+    <div id="listaAmigos"></div>
+  </section>
+
+<section id="chat" class="tela" style="display: none;">
+  <h2 id="chatCom"></h2>
+  <div id="mensagens" class="mensagems"></div>
+
+  <input type="text" id="msgInput" placeholder="Escreva...">
+  <button id="enviarMsg">Enviar</button>
+</section>
+
+  
+
+const telaAdicionar = document.getElementById("adicionar-amigo");
+const telaChat = document.getElementById("chat");
+const linkAdd = document.getElementById("link-add");
+
+const inputAmigo = document.getElementById("nomeAmigo");
+const lista = document.getElementById("listaAmigos");
+
+const chatCom = document.getElementById("chatCom");
+const mensagens = document.getElementById("mensagens");
+const msgInput = document.getElementById("msgInput");
+const btnEnviarMsg = document.getElementById("enviarMsg");
+
+
+// ---- MOSTRAR TELA "ADICIONAR AMIGO" ----
+linkAdd.addEventListener("click", (e) => {
+  e.preventDefault();
+
+  // Esconde todas as telas
+  document.querySelectorAll(".tela").forEach(t => t.style.display = "none");
+
+  // Mostra a tela selecionada
+  telaAdicionar.style.display = "block";
+});
+
+
+// ---- SISTEMA DE AMIGOS COM LOCALSTORAGE ----
+
+// Carrega amigos salvos
+let amigos = JSON.parse(localStorage.getItem("amigos")) || [];
+
+// Atualiza a lista na tela
+function renderAmigos() {
+  lista.innerHTML = "";
+
+  amigos.forEach((nome, index) => {
+    const div = document.createElement("div");
+    div.textContent = nome;
+    div.classList.add("amigo-item");
+    div.dataset.index = index;
+
+    lista.appendChild(div);
+  });
+}
+
+// Renderiza ao iniciar
+renderAmigos();
+
+
+// ---- ADICIONAR AMIGO ----
+document.getElementById("btnAdd").addEventListener("click", () => {
+  const nome = inputAmigo.value.trim();
+  if (!nome) return;
+
+  amigos.push(nome);
+  localStorage.setItem("amigos", JSON.stringify(amigos));
+
+  renderAmigos();
+  inputAmigo.value = "";
+});
+
+
+// ---- ABRIR CHAT AO CLICAR NO AMIGO ----
+lista.addEventListener("click", (e) => {
+  if (e.target.classList.contains("amigo-item")) {
+    const nome = e.target.textContent;
+
+    // Mudar de tela
+    document.querySelectorAll(".tela").forEach(t => t.style.display = "none");
+    telaChat.style.display = "block";
+
+    chatCom.textContent = "Conversando com: " + nome;
+    mensagens.innerHTML = ""; // limpa o chat anterior
+
+    // Carregar histórico específico (opcional depois)
+  }
+});
+
+
+// ---- ENVIAR MENSAGEM ----
+btnEnviarMsg.addEventListener("click", () => {
+  const texto = msgInput.value.trim();
+  if (!texto) return;
+
+  const div = document.createElement("div");
+  div.textContent = texto;
+  mensagens.appendChild(div);
+
+  msgInput.value = "";
+
+  mensagens.scrollTop = mensagens.scrollHeight; // descer automaticamente
+});
+
+// Histórico de mensagens
+let historico = JSON.parse(localStorage.getItem("historico")) || {};
+
+// Ao abrir o chat de um amigo
+let amigoAtual = "";
+
+lista.addEventListener("click", (e) => {
+  if (e.target.classList.contains("amigo-item")) {
+    amigoAtual = e.target.textContent;
+
+    document.querySelectorAll(".tela").forEach(t => t.style.display = "none");
+    telaChat.style.display = "block";
+
+    chatCom.textContent = "Conversando com: " + amigoAtual;
+
+    // Mostrar histórico
+    mensagens.innerHTML = "";
+    if (historico[amigoAtual]) {
+      historico[amigoAtual].forEach(msg => addMensagemTela(msg.texto, msg.tipo));
+    }
+  }
+});
+
+// Função para adicionar mensagem na tela
+function addMensagemTela(texto, tipo) {
+  const divMsg = document.createElement("div");
+  divMsg.classList.add("mensagem", tipo);
+
+  if (tipo === "bot") {
+    const foto = document.createElement("div");
+    foto.classList.add("foto");
+    divMsg.appendChild(foto);
+  }
+
+  const bolha = document.createElement("div");
+  bolha.classList.add("bolha");
+  bolha.textContent = texto;
+  divMsg.appendChild(bolha);
+
+  mensagens.appendChild(divMsg);
+  mensagens.scrollTop = mensagens.scrollHeight;
+}
+
+// Enviar mensagem
+btnEnviarMsg.addEventListener("click", () => {
+  const texto = msgInput.value.trim();
+  if (!texto) return;
+
+  // Adicionar mensagem do usuário
+  addMensagemTela(texto, "usuario");
+
+  // Salvar no histórico
+  if (!historico[amigoAtual]) historico[amigoAtual] = [];
+  historico[amigoAtual].push({ texto, tipo: "usuario" });
+  localStorage.setItem("historico", JSON.stringify(historico));
+
+  msgInput.value = "";
+});
+
+
+
